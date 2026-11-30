@@ -9,6 +9,8 @@
 //
 // O vídeo e o áudio NUNCA passam por aqui: vão direto de PC para PC.
 
+import { VIEWER_HTML, ICON_PNG_B64 } from './webapp.js';
+
 const DISCORD_API = 'https://discord.com/api/v10';
 const enc = new TextEncoder();
 
@@ -106,13 +108,20 @@ export default {
     const redirectUri = `${url.origin}/callback`;
 
     // 1) O app abre: /login?port=PORTA_LOCAL&nonce=ALEATORIO
+    //    O player web (celular) abre: /login?web=1&nonce=ALEATORIO
     if (url.pathname === '/login') {
+      const web = url.searchParams.get('web') === '1';
       const port = Number(url.searchParams.get('port'));
       const nonce = url.searchParams.get('nonce') || '';
-      if (!Number.isInteger(port) || port < 1024 || port > 65535 || !/^[A-Za-z0-9_-]{8,64}$/.test(nonce)) {
+      const portOk = web || (Number.isInteger(port) && port >= 1024 && port <= 65535);
+      if (!portOk || !/^[A-Za-z0-9_-]{8,64}$/.test(nonce)) {
         return html('Pedido de login inválido. Abra o login pelo app.', 400);
       }
-      const state = await sign({ port, nonce, exp: Math.floor(Date.now() / 1000) + 600 }, env.SESSION_SECRET);
+      const watch = /^\d{5,25}$/.test(url.searchParams.get('watch') || '') ? url.searchParams.get('watch') : null;
+      const state = await sign(
+        web ? { web: 1, nonce, watch, exp: Math.floor(Date.now() / 1000) + 600 } : { port, nonce, exp: Math.floor(Date.now() / 1000) + 600 },
+        env.SESSION_SECRET,
+      );
       const auth = new URL('https://discord.com/oauth2/authorize');
       auth.searchParams.set('client_id', env.DISCORD_CLIENT_ID);
       auth.searchParams.set('response_type', 'code');
@@ -165,6 +174,12 @@ export default {
         },
         env.SESSION_SECRET,
       );
+      if (st.web) {
+        // Player web: o token volta no "#" do endereço (não fica em log de servidor nenhum)
+        const frag = new URLSearchParams({ token, nonce: st.nonce });
+        if (st.watch) frag.set('watch', st.watch);
+        return Response.redirect(`${url.origin}/app/#${frag}`, 302);
+      }
       const back = new URL(`http://127.0.0.1:${st.port}/callback`);
       back.searchParams.set('token', token);
       back.searchParams.set('nonce', st.nonce);
@@ -182,9 +197,38 @@ export default {
       return env.ROOM.get(id).fetch(new Request(fwd.toString(), request));
     }
 
+    // 6) Player web (celular, ou PC sem o app)
+    if (url.pathname === '/app' || url.pathname === '/app/' || url.pathname === '/app/index.html') {
+      if (url.pathname === '/app') return Response.redirect(`${url.origin}/app/${url.search}`, 301);
+      return new Response(VIEWER_HTML, {
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'referrer-policy': 'no-referrer' },
+      });
+    }
+    if (url.pathname === '/app/manifest.json') {
+      return json({
+        name: 'STAR // STREAM',
+        short_name: 'STAR Stream',
+        start_url: '/app/',
+        scope: '/app/',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#07080A',
+        theme_color: '#07080A',
+        icons: [{ src: '/app/icon.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
+      });
+    }
+    if (url.pathname === '/app/icon.png') {
+      const bytes = Uint8Array.from(atob(ICON_PNG_B64), (c) => c.charCodeAt(0));
+      return new Response(bytes, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
+    }
+
     // 5) Link do aviso: abre o app direto na live de quem avisou
     const watch = url.pathname.match(/^\/assistir\/(\d{5,25})$/);
     if (watch) {
+      // Celular: vai direto pro player web
+      if (/Android|iPhone|iPad|iPod|Mobile/i.test(request.headers.get('user-agent') || '')) {
+        return Response.redirect(`${url.origin}/app/?watch=${watch[1]}`, 302);
+      }
       const deep = `starstream://assistir/${watch[1]}`;
       const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STAR // STREAM</title>
 <body style="margin:0;background:#07080A;color:#F2F4F5;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh">
@@ -192,6 +236,7 @@ export default {
 <div style="letter-spacing:.2em;font-weight:700">STAR <span style="color:#FF2A3D">//</span> STREAM</div>
 <p style="color:#9AA1AB;line-height:1.5;margin:0">Abrindo o app… Se o navegador perguntar, clique em <b>Abrir STAR Stream</b>.</p>
 <a href="${deep}" style="background:#FF2A3D;color:#07080A;text-decoration:none;font-weight:700;letter-spacing:.15em;text-align:center;padding:14px">ABRIR NO APP</a>
+<a href="/app/?watch=${watch[1]}" style="color:#F2F4F5;text-align:center">Assistir no navegador</a>
 <a href="/baixar" style="color:#9AA1AB;text-align:center">Ainda não tem o app? Baixar</a>
 </div><script>location.href=${JSON.stringify(deep)};</script></body>`;
       return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8' } });

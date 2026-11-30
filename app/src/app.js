@@ -941,6 +941,17 @@ function hint(t) {
 }
 $('ix-ping').addEventListener('click', () => setPinging(!VX.pinging));
 
+// Limpar tela: esconde reações, pings e avisos de cima do vídeo (só pra você)
+function setClean(on) {
+  $('player').classList.toggle('clean', on);
+  $('ix-clean').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('ix-clean-txt').textContent = on ? 'MOSTRAR EFEITOS' : 'LIMPAR TELA';
+  $('ix-clean-ico').setAttribute('href', on ? '#eye-off' : '#eye');
+  store.set('clean', on ? '1' : null);
+}
+$('ix-clean').addEventListener('click', () => setClean(!$('player').classList.contains('clean')));
+setClean(store.get('clean') === '1');
+
 $('player').addEventListener('click', (e) => {
   if (!VX.pinging) return;
   const p = videoPoint(e);

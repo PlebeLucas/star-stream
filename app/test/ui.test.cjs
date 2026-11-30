@@ -233,6 +233,13 @@ const tick = () => new Promise((r) => setTimeout(r, 10));
   assert.equal(w.document.querySelector('#sources img').getAttribute('src'), 'data:image/jpeg;base64,AAAA');
   assert.equal($('preview-img').hidden, false);
 
+  // 8a) Limpar tela no PC
+  $('ix-clean').click();
+  assert.ok($('player').classList.contains('clean'));
+  assert.equal($('ix-clean-txt').textContent, 'MOSTRAR EFEITOS');
+  $('ix-clean').click();
+  assert.ok(!$('player').classList.contains('clean'));
+
   // 8b) Webcam aparece na lista; escolher ela tira foto e manda nome no go_live
   const camBtn = [...w.document.querySelectorAll('#sources .src')].find((b) => b.textContent.includes('WEBCAM'));
   assert.ok(camBtn, 'webcam na lista');

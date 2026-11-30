@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080A">
+<title>STAR // STREAM</title>
+<link rel="manifest" href="/app/manifest.json">
+<link rel="icon" href="/app/icon.png">
+<link rel="apple-touch-icon" href="/app/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #07080A; --panel: #0B0D10; --line: #2A2D33; --text: #F2F4F5; --muted: #9AA1AB; --dim: #858C96;
+  --acc: #FF2A3D; --acc-dark: #160A0C; --ok: #3DDC84; --warn: #F2C14E;
+  --display: 'Chakra Petch', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: var(--display); }
+body { min-height: 100dvh; background-image: linear-gradient(#11141A 1px, transparent 1px), linear-gradient(90deg, #11141A 1px, transparent 1px); background-size: 40px 40px; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.mono { font-family: var(--mono); }
+.dim { color: var(--dim); }
+.acc { color: var(--acc); }
+.wrap { max-width: 720px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 20px; }
+.chamfer { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand svg { width: 30px; height: 30px; color: var(--acc); flex: none; }
+.word { font-size: 19px; font-weight: 700; letter-spacing: .12em; white-space: nowrap; }
+.word b { color: var(--acc); }
+.me { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 0; }
+.me img { width: 26px; height: 26px; background: var(--line); flex: none; }
+.me span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+.dot { width: 8px; height: 8px; background: var(--warn); flex: none; }
+.dot.ok { background: var(--ok); }
+.dot.bad { background: var(--acc); }
+
+.btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; border: 0; background: var(--acc); color: var(--bg); font-weight: 700; letter-spacing: .18em; font-size: 15px; cursor: pointer; width: 100%; }
+.btn:disabled { opacity: .5; }
+.btn-ghost { min-height: 44px; padding: 0 14px; background: transparent; border: 1px solid var(--line); color: var(--text); letter-spacing: .12em; font-size: 12px; font-weight: 600; cursor: pointer; }
+
+.card { background: var(--panel); border: 1px solid var(--line); padding: 28px 22px; display: flex; flex-direction: column; gap: 18px; }
+.card h1 { margin: 0; font-size: 26px; letter-spacing: .1em; }
+.card p { margin: 0; color: var(--muted); line-height: 1.5; }
+
+h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .2em; color: var(--muted); }
+h2 .acc { margin-right: 6px; }
+.lives { display: flex; flex-direction: column; gap: 12px; }
+.live { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--acc); background: var(--acc-dark); text-align: left; width: 100%; cursor: pointer; }
+.live img { width: 44px; height: 44px; background: var(--line); flex: none; }
+.live .who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.live .who b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live .who span { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live .go { font-weight: 700; letter-spacing: .15em; font-size: 13px; color: var(--acc); }
+.empty { border: 1px dashed var(--line); padding: 28px 18px; text-align: center; color: var(--dim); font-family: var(--mono); font-size: 12px; line-height: 1.7; }
+.note { font-family: var(--mono); font-size: 11px; color: var(--dim); line-height: 1.6; margin: 0; }
+
+/* ---------- assistir ---------- */
+#screen-watch { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+#screen-watch .bar { display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 12px 10px; }
+#screen-watch .bar .grow { flex: 1; min-width: 0; }
+.onair { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--acc); color: var(--bg); font-size: 12px; font-weight: 700; letter-spacing: .2em; }
+.onair i { width: 8px; height: 8px; background: currentColor; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .25 } }
+.who-name { font-weight: 700; letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.stats { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.player { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; overflow: hidden; touch-action: manipulation; }
+.player video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.player.pinging { outline: 2px solid var(--acc); outline-offset: -2px; }
+.msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--muted); pointer-events: none; z-index: 6; }
+.unmute { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 7; min-height: 44px; padding: 0 16px; border: 1px solid var(--acc); background: #07080Ae6; color: var(--text); font-weight: 700; letter-spacing: .14em; font-size: 12px; cursor: pointer; }
+.player .fs { position: absolute; right: 10px; top: 10px; z-index: 7; width: 44px; height: 44px; display: grid; place-items: center; background: #07080Acc; border: 1px solid var(--line); cursor: pointer; }
+.player .fs svg { width: 20px; height: 20px; }
+.player:fullscreen { aspect-ratio: auto; width: 100vw; height: 100vh; }
+
+.ix { display: flex; flex-direction: column; gap: 10px; padding: 12px 12px max(16px, env(safe-area-inset-bottom)); }
+.reacts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.react { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 6px 2px; background: var(--panel); border: 1px solid var(--line); font-size: 10px; font-weight: 700; letter-spacing: .1em; cursor: pointer; }
+.react svg { width: 24px; height: 24px; color: var(--c); }
+.react:active { border-color: var(--c); box-shadow: 0 0 16px -6px var(--c); transform: translateY(1px); }
+.acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.player.clean .fx-layer { display: none; }
+.act { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 6px; text-align: center; line-height: 1.1; background: transparent; border: 1px solid var(--line); font-weight: 700; letter-spacing: .14em; font-size: 13px; cursor: pointer; }
+.act svg { width: 20px; height: 20px; color: var(--acc); }
+.act[aria-pressed="true"] { background: var(--acc-dark); border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
+.act:disabled { opacity: .4; }
+.vol { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.vol input { flex: 1; accent-color: var(--acc); min-height: 32px; }
+.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100% - 32px)); padding: 12px 16px; background: var(--acc-dark); border: 1px solid var(--acc); font-family: var(--mono); font-size: 12px; z-index: 30; }
+
+/* deitado: vídeo ocupa a tela, botões viram uma faixa */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-watch .bar { position: absolute; z-index: 8; left: 0; right: 0; top: 0; background: linear-gradient(#07080Acc, transparent); }
+  #screen-watch .player { aspect-ratio: auto; height: 100dvh; }
+  #screen-watch .ix { position: absolute; z-index: 8; left: 0; right: 0; bottom: 0; flex-direction: row; align-items: center; background: linear-gradient(transparent, #07080Acc); padding-top: 24px; }
+  #screen-watch .ix.hide, #screen-watch .bar.hide { display: none; }
+  /* efeitos longe das barras de cima e de baixo */
+  #player .fx-flash, #player .fx-banner { top: 74px; }
+  #player .fx-reacts { bottom: 100px; }
+  .player .fs { top: auto; right: auto; left: 12px; bottom: 108px; }
+  #screen-watch.idle .player .fs { bottom: 16px; }
+  #screen-watch.idle #player .fx-flash, #screen-watch.idle #player .fx-banner { top: 18px; }
+  #screen-watch.idle #player .fx-reacts { bottom: 24px; }
+  .toast { bottom: auto; top: 70px; left: auto; right: 16px; transform: none; width: min(420px, 45%); }
+  .reacts { flex: 1; }
+  .react { min-height: 46px; }
+  .acts { display: flex; }
+  .act { min-height: 46px; padding: 0 12px; }
+  .vol { display: none; }
+}
+
+/*FX_CSS*/
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 40 40"><polygon points="20,2 24,16 38,20 24,24 20,38 16,24 2,20 16,16" fill="none" stroke="currentColor" stroke-width="2"/><rect x="17" y="17" width="6" height="6" fill="currentColor"/></symbol>
+  <symbol id="crosshair" viewBox="0 0 24 24"><path d="M12 2v6M12 16v6M2 12h6M16 12h6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="10" width="4" height="4" transform="rotate(45 12 12)" fill="currentColor"/></symbol>
+  <symbol id="clip" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 10l5-3v10l-5-3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="10" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="10" width="4" height="4" fill="currentColor"/></symbol>
+  <symbol id="eye-off" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20L20 4" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+
+<!-- ============ LOGIN ============ -->
+<section id="screen-login" class="wrap" hidden>
+  <div class="top"><div class="brand"><svg><use href="#star"/></svg><div class="word">STAR <b>//</b> STREAM</div></div></div>
+  <div class="card chamfer">
+    <h1>CANAL PRIVADO</h1>
+    <p>Entre com o Discord pra assistir as lives da galera. Só membros do servidor entram.</p>
+    <button class="btn chamfer" id="btn-login">ENTRAR COM DISCORD</button>
+    <p class="note" id="login-msg" role="status"></p>
+  </div>
+  <p class="note">Dica: no Chrome, toque em ⋮ → <b>Adicionar à tela inicial</b> pra ter o STAR Stream como um app.</p>
+</section>
+
+<!-- ============ LISTA ============ -->
+<section id="screen-home" class="wrap" hidden>
+  <div class="top">
+    <div class="brand"><svg><use href="#star"/></svg><div class="word">STAR <b>//</b> STREAM</div></div>
+    <div class="me"><i class="dot" id="net-dot"></i><img id="me-avatar" alt=""><span id="me-name">—</span></div>
+  </div>
+  <h2><span class="acc">◆</span>AO VIVO AGORA</h2>
+  <div class="lives" id="lives"></div>
+  <p class="note">No celular dá pra assistir, reagir, pingar e pedir clipe. Pra transmitir, use o app no PC.<br>
+  Atenção ao 4G/5G: uma live em qualidade Equilibrada gasta cerca de 4,5 GB por hora.</p>
+  <button class="btn-ghost" id="btn-logout">SAIR DA CONTA</button>
+</section>
+
+<!-- ============ ASSISTIR ============ -->
+<section id="screen-watch" hidden>
+  <div class="bar">
+    <button class="btn-ghost" id="btn-back" aria-label="Voltar">‹ SAIR</button>
+    <div class="grow"><span class="who-name" id="watch-who">—</span><span class="stats" id="watch-stats">conectando…</span></div>
+    <span class="onair"><i></i>AO VIVO</span>
+  </div>
+  <div class="player" id="player">
+    <video id="video" playsinline autoplay></video>
+    <div class="msg" id="watch-msg">CONECTANDO…</div>
+    <button class="unmute" id="btn-unmute" hidden>TOQUE PRA ATIVAR O SOM</button>
+    <button class="fs" id="btn-full" aria-label="Tela cheia"><svg><use href="#full"/></svg></button>
+  </div>
+  <div class="ix" id="ix">
+    <div class="reacts" id="reacts" role="group" aria-label="Reações"></div>
+    <div class="acts">
+      <button class="act" id="btn-ping" aria-pressed="false"><svg><use href="#crosshair"/></svg>PING</button>
+      <button class="act" id="btn-clip"><svg><use href="#clip"/></svg>CLIPA ISSO</button>
+      <button class="act" id="btn-clean" aria-pressed="false" aria-label="Limpar tela: esconder reações e pings"><svg><use href="#eye" id="clean-ico"/></svg><span id="clean-txt">LIMPAR TELA</span></button>
+    </div>
+    <label class="vol">Volume <input type="range" id="vol" min="0" max="100" value="100"></label>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<script>
+/*FX_JS*/
+</script>
+<script>
+// STAR // STREAM: player web (celular). Mesmo protocolo do app de PC, só a parte de assistir.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+  };
+  const S = { token: store.get('star-token'), me: null, ice: [], ws: null, retry: 0, peers: [], watch: null, wantWatch: null, dc: null, pinging: false, wake: null };
+
+  function show(name) {
+    for (const s of ['login', 'home', 'watch']) $('screen-' + s).hidden = s !== name;
+  }
+  let toastT;
+  function toast(t) {
+    $('toast').textContent = t;
+    $('toast').hidden = false;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => ($('toast').hidden = true), 5000);
+  }
+  const el = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    for (const k of kids) e.append(k);
+    return e;
+  };
+
+  // ---------- login (o token volta no # do endereço) ----------
+  (function readReturn() {
+    const q = new URLSearchParams(location.search);
+    if (/^\d{5,25}$/.test(q.get('watch') || '')) S.wantWatch = q.get('watch');
+    if (location.hash.length > 1) {
+      const h = new URLSearchParams(location.hash.slice(1));
+      const expected = sessionStorage.getItem('star-nonce');
+      if (h.get('token') && h.get('nonce') && h.get('nonce') === expected) {
+        S.token = h.get('token');
+        store.set('star-token', S.token);
+      }
+      if (/^\d{5,25}$/.test(h.get('watch') || '')) S.wantWatch = h.get('watch');
+      sessionStorage.removeItem('star-nonce');
+      history.replaceState(null, '', '/app/' + (S.wantWatch ? '?watch=' + S.wantWatch : ''));
+    }
+  })();
+
+  $('btn-login').addEventListener('click', () => {
+    const a = new Uint8Array(24);
+    crypto.getRandomValues(a);
+    const nonce = Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+    sessionStorage.setItem('star-nonce', nonce);
+    const p = new URLSearchParams({ web: '1', nonce });
+    if (S.wantWatch) p.set('watch', S.wantWatch);
+    location.href = '/login?' + p;
+  });
+  $('btn-logout').addEventListener('click', () => {
+    store.set('star-token', null);
+    S.token = null;
+    if (S.ws) S.ws.close();
+    show('login');
+  });
+
+  // ---------- sala ----------
+  function setNet(st) {
+    $('net-dot').className = 'dot' + (st === 'ok' ? ' ok' : st === 'bad' ? ' bad' : '');
+  }
+  const send = (o) => S.ws && S.ws.readyState === 1 && S.ws.send(JSON.stringify(o));
+  const signal = (to, data) => send({ t: 'signal', to, data: { ...data, role: 'v' } });
+
+  function connect() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${proto}//${location.host}/ws?token=${encodeURIComponent(S.token)}`);
+    S.ws = ws;
+    let opened = false;
+    setNet('wait');
+    ws.onopen = () => {
+      opened = true;
+      S.retry = 0;
+    };
+    ws.onmessage = (ev) => {
+      let m;
+      try { m = JSON.parse(ev.data); } catch { return; }
+      onRoom(m);
+    };
+    ws.onclose = () => {
+      if (S.ws !== ws) return;
+      setNet('bad');
+      if (!opened && S.retry >= 2) {
+        store.set('star-token', null);
+        S.token = null;
+        toast('Sua sessão expirou. Entre de novo com o Discord.');
+        show('login');
+        return;
+      }
+      S.retry++;
+      setTimeout(connect, Math.min(1000 * 2 ** S.retry, 15000));
+    };
+  }
+  setInterval(() => send({ t: 'ping' }), 25000);
+
+  function onRoom(m) {
+    if (m.t === 'hello') {
+      S.me = m.you;
+      S.ice = m.ice || [];
+      setNet('ok');
+      $('me-name').textContent = m.you.user.name;
+      if (m.you.user.avatar) $('me-avatar').src = m.you.user.avatar;
+    } else if (m.t === 'presence') {
+      S.peers = m.peers || [];
+      renderLives();
+      if (S.watch && !S.peers.some((p) => p.peerId === S.watch.peerId && p.live)) stopWatching('A transmissão terminou.');
+      if (S.wantWatch && !S.watch) {
+        const p = S.peers.find((p) => p.live && p.user.id === S.wantWatch);
+        if (p) {
+          S.wantWatch = null;
+          startWatching(p);
+        }
+      }
+    } else if (m.t === 'signal' && S.watch && m.from === S.watch.peerId && m.data && m.data.role === 'h') {
+      onHostSignal(m.data);
+    }
+  }
+
+  function renderLives() {
+    const list = S.peers.filter((p) => p.live && (!S.me || p.peerId !== S.me.peerId));
+    const box = $('lives');
+    if (!list.length) {
+      box.replaceChildren(el('div', { class: 'empty' }, 'Ninguém ao vivo agora.', el('br'), 'Quando alguém entrar, aparece aqui.'));
+      return;
+    }
+    box.replaceChildren(
+      ...list.map((p) => {
+        const img = el('img', { alt: '' });
+        if (p.user.avatar) img.src = p.user.avatar;
+        const b = el('button', { class: 'live chamfer', type: 'button' }, img,
+          el('span', { class: 'who' }, el('b', {}, p.user.name), el('span', {}, p.live.info || 'ao vivo')),
+          el('span', { class: 'go' }, 'ASSISTIR ›'));
+        b.addEventListener('click', () => startWatching(p));
+        return b;
+      }),
+    );
+  }
+
+  // ---------- assistir ----------
+  function startWatching(peer) {
+    stopWatching(null, true);
+    const pc = new RTCPeerConnection({ iceServers: S.ice });
+    const w = { peerId: peer.peerId, user: peer.user, pc, pending: [], remoteSet: false, timer: null, lastB: 0, lastT: 0 };
+    S.watch = w;
+    const video = $('video');
+    const stream = new MediaStream();
+    video.srcObject = stream;
+    video.volume = Number($('vol').value) / 100;
+    pc.ontrack = (ev) => {
+      stream.addTrack(ev.track);
+      try { ev.receiver.jitterBufferTarget = 150; } catch {}
+      playWithSound();
+    };
+    pc.onicecandidate = (ev) => ev.candidate && signal(w.peerId, { kind: 'ice', candidate: ev.candidate.toJSON() });
+    pc.onconnectionstatechange = () => {
+      const st = pc.connectionState;
+      if (st === 'connected') $('watch-msg').textContent = '';
+      if (st === 'connecting') $('watch-msg').textContent = 'CONECTANDO…';
+      if (st === 'disconnected') $('watch-msg').textContent = 'CONEXÃO OSCILANDO…';
+      if (st === 'failed') $('watch-msg').textContent = 'NÃO CONSEGUI CONECTAR. Tente sair e entrar de novo.';
+    };
+    pc.ondatachannel = (ev) => setupChannel(w, ev.channel);
+    $('watch-who').textContent = peer.user.name.toUpperCase();
+    $('watch-msg').textContent = 'CONECTANDO…';
+    $('watch-stats').textContent = 'conectando…';
+    $('btn-ping').disabled = true;
+    $('btn-clip').disabled = true;
+    setPinging(false);
+    show('watch');
+    wake();
+    keepAwake(true);
+    signal(peer.peerId, { kind: 'join' });
+    w.timer = setInterval(async () => {
+      if (S.watch !== w) return;
+      const r = await pc.getStats();
+      r.forEach((s) => {
+        if (s.type !== 'inbound-rtp' || s.kind !== 'video') return;
+        const kbps = w.lastT ? ((s.bytesReceived - w.lastB) * 8) / (s.timestamp - w.lastT) : 0;
+        w.lastB = s.bytesReceived;
+        w.lastT = s.timestamp;
+        const res = s.frameHeight ? s.frameHeight + 'p' : '—';
+        const fps = s.framesPerSecond ? Math.round(s.framesPerSecond) + 'fps' : '';
+        $('watch-stats').textContent = `${res} · ${fps} · ${(kbps / 1000).toFixed(1)} Mbps`;
+      });
+    }, 1000);
+  }
+
+  async function onHostSignal(d) {
+    const w = S.watch;
+    try {
+      if (d.kind === 'offer') {
+        await w.pc.setRemoteDescription({ type: 'offer', sdp: d.sdp });
+        w.remoteSet = true;
+        for (const c of w.pending.splice(0)) await w.pc.addIceCandidate(c).catch(() => {});
+        const ans = await w.pc.createAnswer();
+        await w.pc.setLocalDescription(ans);
+        signal(w.peerId, { kind: 'answer', sdp: ans.sdp });
+      } else if (d.kind === 'ice') {
+        if (w.remoteSet) await w.pc.addIceCandidate(d.candidate).catch(() => {});
+        else w.pending.push(d.candidate);
+      }
+    } catch (e) {
+      $('watch-msg').textContent = 'ERRO: ' + e.message;
+    }
+  }
+
+  function stopWatching(reason, switching) {
+    const w = S.watch;
+    if (!w) return;
+    S.watch = null;
+    S.dc = null;
+    clearInterval(w.timer);
+    signal(w.peerId, { kind: 'leave' });
+    try { w.pc.close(); } catch {}
+    $('video').srcObject = null;
+    $('btn-unmute').hidden = true;
+    keepAwake(false);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (!switching) show('home');
+    if (reason) toast(reason);
+  }
+  $('btn-back').addEventListener('click', () => stopWatching());
+  window.addEventListener('pagehide', () => S.watch && signal(S.watch.peerId, { kind: 'leave' }));
+
+  // Celular bloqueia som automático: tenta com som, senão começa mudo e mostra o botão
+  async function playWithSound() {
+    const v = $('video');
+    v.muted = false;
+    try {
+      await v.play();
+      $('btn-unmute').hidden = true;
+    } catch {
+      v.muted = true;
+      v.play().catch(() => {});
+      $('btn-unmute').hidden = false;
+    }
+  }
+  $('btn-unmute').addEventListener('click', () => {
+    const v = $('video');
+    v.muted = false;
+    v.play().catch(() => {});
+    $('btn-unmute').hidden = true;
+  });
+  $('vol').addEventListener('input', (e) => {
+    $('video').volume = Number(e.target.value) / 100;
+  });
+
+  // Tela cheia deitada
+  $('btn-full').addEventListener('click', async () => {
+    const p = $('player');
+    if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
+    try {
+      await p.requestFullscreen({ navigationUI: 'hide' });
+      await screen.orientation.lock('landscape').catch(() => {});
+    } catch {}
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) try { screen.orientation.unlock(); } catch {}
+  });
+
+  // Tela sempre acesa enquanto assiste
+  async function keepAwake(on) {
+    try {
+      if (on && 'wakeLock' in navigator && !S.wake) S.wake = await navigator.wakeLock.request('screen');
+      if (!on && S.wake) {
+        await S.wake.release();
+        S.wake = null;
+      }
+    } catch {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && S.watch) {
+      S.wake = null;
+      keepAwake(true);
+    }
+  });
+
+  // ---------- interação ----------
+  function setupChannel(w, dc) {
+    dc.onopen = () => {
+      if (S.watch !== w) return;
+      S.dc = dc;
+      dc.send(JSON.stringify({ t: 'hi' }));
+      $('btn-clip').disabled = false;
+    };
+    dc.onclose = () => {
+      if (S.dc === dc) S.dc = null;
+    };
+    dc.onmessage = (ev) => {
+      let m;
+      try { m = JSON.parse(ev.data); } catch { return; }
+      const mine = S.me && m.by === S.me.peerId;
+      const player = $('player');
+      if (m.t === 'hello') $('btn-ping').disabled = m.kind === 'webcam';
+      else if (m.t === 'react' && !mine) STARFX.react(player, m.e, m.name);
+      else if (m.t === 'ping' && !mine) STARFX.ping(player, m.x, m.y, m.name, box());
+      else if (m.t === 'clipped') STARFX.flash(player, 'CLIP SALVO', 'pedido por ' + m.name);
+      else if (m.t === 'clip-fail') toast('Não deu pra clipar: ' + (m.msg || 'erro'));
+    };
+  }
+  function dsend(m) {
+    if (!S.dc || S.dc.readyState !== 'open') return false;
+    S.dc.send(JSON.stringify(m));
+    return true;
+  }
+  const myName = () => (S.me && S.me.user.name) || 'eu';
+
+  $('reacts').replaceChildren(
+    ...Object.entries(STARFX.REACTIONS).map(([k, r]) => {
+      const b = el('button', { class: 'react', type: 'button', 'aria-label': r.label });
+      b.style.setProperty('--c', r.c);
+      b.innerHTML = r.icon + '<span>' + r.label + '</span>';
+      let times = [];
+      b.addEventListener('click', () => {
+        const now = Date.now();
+        times = times.filter((t) => now - t < 2000);
+        if (times.length >= 4) return;
+        times.push(now);
+        if (navigator.vibrate) navigator.vibrate(12);
+        STARFX.react($('player'), k, myName());
+        dsend({ t: 'react', e: k });
+      });
+      return b;
+    }),
+  );
+
+  /** Área do vídeo dentro do player, sem as faixas pretas */
+  function box() {
+    const v = $('video');
+    const p = $('player');
+    const vw = v.videoWidth || 16;
+    const vh = v.videoHeight || 9;
+    const sc = Math.min(p.clientWidth / vw, p.clientHeight / vh);
+    const width = vw * sc;
+    const height = vh * sc;
+    return { left: (p.clientWidth - width) / 2, top: (p.clientHeight - height) / 2, width, height };
+  }
+
+  function setPinging(on) {
+    S.pinging = on;
+    $('btn-ping').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('player').classList.toggle('pinging', on);
+    if (on) toast('MODO PING: toque no vídeo pra marcar');
+    if (typeof wake === 'function') wake();
+  }
+  $('btn-ping').addEventListener('click', () => setPinging(!S.pinging));
+
+  $('player').addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    if (!S.pinging) {
+      // Deitado: tocar no vídeo mostra/esconde os controles
+      if (document.getElementById('screen-watch').classList.contains('idle')) wake();
+      else setIdle(true);
+      return;
+    }
+    wake();
+    const r = $('player').getBoundingClientRect();
+    const b = box();
+    const x = (e.clientX - r.left - b.left) / b.width;
+    const y = (e.clientY - r.top - b.top) / b.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    const px = Math.round(x * 10000) / 10000;
+    const py = Math.round(y * 10000) / 10000;
+    if (navigator.vibrate) navigator.vibrate(20);
+    STARFX.ping($('player'), px, py, myName(), b);
+    dsend({ t: 'ping', x: px, y: py });
+  });
+
+  $('btn-clip').addEventListener('click', () => {
+    if (!dsend({ t: 'clip' })) return;
+    const b = $('btn-clip');
+    b.disabled = true;
+    toast('Pedido de clipe enviado: os últimos 30 s ficam salvos no PC de quem transmite.');
+    setTimeout(() => (b.disabled = false), 10000);
+  });
+
+  // Deitado: controles somem depois de 4 s parados (toque mostra de novo)
+  const landscape = matchMedia('(orientation: landscape) and (max-height: 520px)');
+  let idleT;
+  function setIdle(on) {
+    const w = $('screen-watch');
+    w.classList.toggle('idle', on);
+    $('ix').classList.toggle('hide', on);
+    w.querySelector('.bar').classList.toggle('hide', on);
+  }
+  function wake() {
+    setIdle(false);
+    clearTimeout(idleT);
+    if (landscape.matches && S.watch && !S.pinging) idleT = setTimeout(() => setIdle(true), 4000);
+  }
+  landscape.addEventListener('change', () => (landscape.matches ? wake() : (clearTimeout(idleT), setIdle(false))));
+  $('ix').addEventListener('click', wake);
+
+  // Limpar tela: esconde reações, pings e avisos de cima do vídeo (só pra você)
+  function setClean(on) {
+    $('player').classList.toggle('clean', on);
+    $('btn-clean').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('clean-txt').textContent = on ? 'MOSTRAR EFEITOS' : 'LIMPAR TELA';
+    $('clean-ico').setAttribute('href', on ? '#eye-off' : '#eye');
+    store.set('star-clean', on ? '1' : null);
+  }
+  $('btn-clean').addEventListener('click', () => setClean(!$('player').classList.contains('clean')));
+  setClean(store.get('star-clean') === '1');
+
+  // ---------- início ----------
+  if (S.token) {
+    show('home');
+    renderLives();
+    connect();
+  } else {
+    show('login');
+  }
+})();
+</script>
+</body>
+</html>

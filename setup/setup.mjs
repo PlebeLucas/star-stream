@@ -167,6 +167,7 @@ async function publish() {
   console.log(`\n${R}${B}STAR // STREAM${X} — publicando versão ${B}${next}${X} (era ${c.version})`);
   info('Atualizando o servidor de encontro…');
   await run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: SIGNAL, quiet: true });
+  await run('node', ['build-web.mjs'], { cwd: SIGNAL, quiet: true });
   await wrangler(['deploy'], { quiet: true });
   ok('Servidor de encontro atualizado');
   c.version = next;
@@ -251,6 +252,7 @@ async function setup() {
   setTomlVar('GUILD_ID', conf.guildId);
   setTomlVar('GITHUB_REPO', conf.repo);
   await run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: SIGNAL });
+  await run('node', ['build-web.mjs'], { cwd: SIGNAL, quiet: true });
   let dep = await wrangler(['deploy'], { capture: true, allowFail: true });
   if (dep.code !== 0 && /workers\.dev subdomain/i.test(dep.out)) {
     // Conta nova na Cloudflare: precisa escolher o subdomínio uma vez, pelo site
@@ -351,8 +353,26 @@ async function setup() {
   console.log(`${D}  Pra publicar uma versão nova no futuro: PUBLICAR-ATUALIZACAO.cmd${X}\n`);
 }
 
+async function publishServer() {
+  const conf = loadConf();
+  console.log(`\n${R}${B}STAR // STREAM${X} — atualizando só o servidor (player web e aviso)`);
+  await run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: SIGNAL, quiet: true });
+  await run('node', ['build-web.mjs'], { cwd: SIGNAL });
+  await wrangler(['deploy']);
+  // Guarda no GitHub também, pra o código não ficar pra trás
+  await run('git', ['add', '-A'], { allowFail: true });
+  const c = await run('git', ['commit', '-q', '-m', 'Servidor: player web'], { allowFail: true, quiet: true });
+  if (c.code === 0) {
+    await run('git', ['pull', '-q', '--rebase', '--autostash', 'origin', 'main'], { allowFail: true });
+    await run('git', ['push', '-q'], { allowFail: true });
+  }
+  ok('Servidor atualizado.');
+  if (conf.signalUrl) ok(`Player web: ${conf.signalUrl}/app/`);
+}
+
 try {
-  if (process.argv.includes('--publicar')) await publish();
+  if (process.argv.includes('--servidor')) await publishServer();
+  else if (process.argv.includes('--publicar')) await publish();
   else await setup();
 } catch (e) {
   fail(e.message || String(e));

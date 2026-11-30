@@ -18,6 +18,8 @@
   <symbol id="crosshair" viewBox="0 0 24 24"><path d="M12 2v6M12 16v6M2 12h6M16 12h6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="10" width="4" height="4" transform="rotate(45 12 12)" fill="currentColor"/></symbol>
   <symbol id="clip" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 10l5-3v10l-5-3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="10" r="1.5" fill="currentColor"/></symbol>
   <symbol id="mouse" viewBox="0 0 24 24"><path d="M6 3l12 9-5 1 3 7-3 1-3-7-4 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="10" width="4" height="4" fill="currentColor"/></symbol>
+  <symbol id="eye-off" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20L20 4" stroke="currentColor" stroke-width="2"/></symbol>
   <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
 </svg>
 
@@ -202,6 +204,7 @@
       <div class="ix-sep"></div>
       <button id="ix-ping" class="ix-btn" aria-pressed="false" title="Clique no vídeo pra marcar um ponto na tela de quem transmite (atalho: P)"><svg class="ico"><use href="#crosshair"/></svg><span>PING</span></button>
       <button id="ix-clip" class="ix-btn" title="Salva os últimos 30 s no PC de quem transmite"><svg class="ico"><use href="#clip"/></svg><span>CLIPA ISSO</span></button>
+      <button id="ix-clean" class="ix-btn" aria-pressed="false" title="Esconder reações e pings de cima do vídeo (só pra você)"><svg class="ico"><use href="#eye" id="ix-clean-ico"/></svg><span id="ix-clean-txt">LIMPAR TELA</span></button>
       <button id="ix-ctl" class="ix-btn" title="Pedir pra controlar o mouse e o teclado de quem transmite"><svg class="ico"><use href="#mouse"/></svg><span id="ix-ctl-txt">PEDIR CONTROLE</span></button>
     </div>
     <p class="mono tiny dim ix-hint" id="ix-hint" hidden></p>

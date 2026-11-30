@@ -218,3 +218,6 @@ input[type=range] { accent-color: var(--acc); }
 .modal-body p { margin: 0; line-height: 1.5; }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 18px 18px; }
 .modal-actions .btn-primary { flex: 1 1 200px; }
+
+/* limpar tela: esconde os efeitos de cima do vídeo */
+.player.clean .fx-layer { display: none; }
